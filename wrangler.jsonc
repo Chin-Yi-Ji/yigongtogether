@@ -8,7 +8,7 @@
   "observability": { "enabled": true },
   // 資料庫：透過 Hyperdrive 連到 Neon（id 由部署腳本建立 Hyperdrive 後填入）
   "hyperdrive": [
-    { "binding": "HYPERDRIVE", "id": "HYPERDRIVE_ID_PLACEHOLDER", "localConnectionString": "postgresql://postgres:postgres@127.0.0.1:5432/postgres" }
+    { "binding": "HYPERDRIVE", "id": "26e1732b78ee4734bb609f163e5f1cef", "localConnectionString": "postgresql://postgres:postgres@127.0.0.1:5432/postgres" }
   ],
   // 大頭照：沿用原本的 R2 bucket
   "r2_buckets": [{ "binding": "AVATARS", "bucket_name": "yigongtogether" }],

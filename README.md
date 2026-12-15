@@ -124,3 +124,9 @@ npm run dev
 由 **Allen Chi 欸冷** × **OpenClaw** 於 2026 年建立。  
 如有問題或建議，歡迎提交 Issue 或 Pull Request。  
 **License**: MIT
+
+## 部署（Cloudflare Workers）
+
+推送到 `main` 分支後，Cloudflare Workers Builds 會自動建置（`npx opennextjs-cloudflare build`）並部署（`npx opennextjs-cloudflare deploy`）到 https://yigongtogether.chinyichi.workers.dev 。
+- 資料庫：Neon（透過 Hyperdrive 連線），大頭照：R2 bucket `yigongtogether`。
+- 機密（AUTH_SECRET、AUTH_GOOGLE_ID、AUTH_GOOGLE_SECRET）存在 Cloudflare，不在 repo 裡。
