@@ -68,39 +68,56 @@ export async function PATCH(req: Request) {
     if (privacyConfig !== undefined && typeof privacyConfig === "object")
       updateData.privacyConfig = privacyConfig
 
-    await prisma.$transaction(async (tx) => {
-      await tx.profile.update({
-        where: { id: profile.id },
-        data: updateData,
-      })
-      if (hashtags !== undefined && Array.isArray(hashtags)) {
-        await tx.profileTag.deleteMany({ where: { profileId: profile.id } })
-        const validTypes = ["interest", "expertise", "topic", "hashtag"]
-        const seen = new Set<string>()
-        for (const item of hashtags) {
-          const label = typeof item === "string" ? item : item?.label
-          const type =
-            typeof item === "object" && item && item.type && validTypes.includes(item.type)
-              ? item.type
-              : "hashtag"
-          const normalized = normalizeTag(String(label ?? ""))
-          if (!normalized || seen.has(normalized)) continue
-          seen.add(normalized)
-          const tag = await tx.tag.upsert({
-            where: { name: normalized },
-            update: { label: String(label), type },
-            create: {
-              name: normalized,
-              label: String(label),
-              type,
-            },
-          })
-          await tx.profileTag.create({
-            data: { profileId: profile.id, tagId: tag.id },
-          })
-        }
+    // 整理要寫入的標籤（去重、正規化）
+    const validTypes = ["interest", "expertise", "topic", "hashtag"]
+    const tagRows: { name: string; label: string; type: string }[] = []
+    if (hashtags !== undefined && Array.isArray(hashtags)) {
+      const seen = new Set<string>()
+      for (const item of hashtags) {
+        const label = typeof item === "string" ? item : item?.label
+        const type =
+          typeof item === "object" && item && item.type && validTypes.includes(item.type)
+            ? item.type
+            : "hashtag"
+        const normalized = normalizeTag(String(label ?? ""))
+        if (!normalized || seen.has(normalized)) continue
+        seen.add(normalized)
+        tagRows.push({ name: normalized, label: String(label), type })
       }
-    })
+    }
+
+    // Cloudflare Workers 版：每次查詢都要經過 Hyperdrive 到資料庫，來回較久，
+    // 所以把原本「每個標籤 upsert＋create 各一次」改成整批處理（約 30 次來回 → 4 次），
+    // 並放寬互動式交易的時限（預設 5 秒）。
+    await prisma.$transaction(
+      async (tx) => {
+        await tx.profile.update({
+          where: { id: profile.id },
+          data: updateData,
+        })
+        if (hashtags !== undefined && Array.isArray(hashtags)) {
+          await tx.profileTag.deleteMany({ where: { profileId: profile.id } })
+          if (tagRows.length > 0) {
+            // 一次 upsert 全部標籤：已存在就更新 label／type，不存在就新增（與原本 tag.upsert 相同）
+            const tags = await tx.$queryRaw<{ id: string }[]>`
+              INSERT INTO "Tag" (id, name, label, type)
+              SELECT * FROM unnest(
+                ${tagRows.map(() => crypto.randomUUID())}::text[],
+                ${tagRows.map((t) => t.name)}::text[],
+                ${tagRows.map((t) => t.label)}::text[],
+                ${tagRows.map((t) => t.type)}::text[]
+              )
+              ON CONFLICT (name) DO UPDATE SET label = EXCLUDED.label, type = EXCLUDED.type
+              RETURNING id`
+            await tx.profileTag.createMany({
+              data: tags.map((t) => ({ profileId: profile.id, tagId: t.id })),
+              skipDuplicates: true,
+            })
+          }
+        }
+      },
+      { maxWait: 10_000, timeout: 20_000 }
+    )
 
     return NextResponse.json({ handle: profile.handle }, { status: 200 })
   } catch (error) {
