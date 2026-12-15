@@ -9,6 +9,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { formatHandle, normalizeTag } from "@/lib/utils"
 import { LOCATION_OPTIONS, CONTACT_TYPES } from "@/lib/onboarding-constants"
 import { ChevronRight, Upload, X, Plus } from "lucide-react"
+import { resizeAvatar } from "@/lib/resize-avatar"
 
 const MAX_INTERESTS = 5
 const MAX_BIO = 500
@@ -105,7 +106,7 @@ export default function OnboardingForm({ user, interestTagGroups }: OnboardingFo
     setUploading(true)
     try {
       const formData = new FormData()
-      formData.set("file", file)
+      formData.set("file", await resizeAvatar(file))
       const res = await fetch("/api/upload/avatar", { method: "POST", body: formData })
       if (!res.ok) {
         const data = await res.json().catch(() => ({}))

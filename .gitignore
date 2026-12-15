@@ -47,3 +47,8 @@ next-env.d.ts
 
 # Google OAuth 憑證（勿提交）
 yigongtogether_secret.json
+
+# Cloudflare / OpenNext
+.open-next
+.wrangler
+.dev.vars

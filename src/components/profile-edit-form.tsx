@@ -8,6 +8,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import Image from "next/image"
 import { Loader2, Plus, Trash2, Upload, Pencil, X } from "lucide-react"
 import { CONTACT_TYPES } from "@/lib/onboarding-constants"
+import { resizeAvatar } from "@/lib/resize-avatar"
 
 type Experience = {
   id: string
@@ -280,7 +281,7 @@ export default function ProfileEditForm() {
     setUploading(true)
     try {
       const formData = new FormData()
-      formData.set("file", file)
+      formData.set("file", await resizeAvatar(file))
       const res = await fetch("/api/upload/avatar", { method: "POST", body: formData })
       if (!res.ok) {
         const data = await res.json().catch(() => ({}))

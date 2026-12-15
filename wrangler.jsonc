@@ -1,0 +1,20 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "yigongtogether",
+  "main": ".open-next/worker.js",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+  "assets": { "directory": ".open-next/assets", "binding": "ASSETS" },
+  "observability": { "enabled": true },
+  // 資料庫：透過 Hyperdrive 連到 Neon（id 由部署腳本建立 Hyperdrive 後填入）
+  "hyperdrive": [
+    { "binding": "HYPERDRIVE", "id": "HYPERDRIVE_ID_PLACEHOLDER", "localConnectionString": "postgresql://postgres:postgres@127.0.0.1:5432/postgres" }
+  ],
+  // 大頭照：沿用原本的 R2 bucket
+  "r2_buckets": [{ "binding": "AVATARS", "bucket_name": "yigongtogether" }],
+  "vars": {
+    "S3_PUBLIC_URL": "https://pub-d8f3ba59be274c5a8fb8093eb6dc4563.r2.dev",
+    "AUTH_TRUST_HOST": "true"
+  }
+  // 機密（用 wrangler secret put 設定，不寫在這裡）：AUTH_SECRET、AUTH_GOOGLE_ID、AUTH_GOOGLE_SECRET
+}
